@@ -21,6 +21,8 @@ class CardProvider extends ChangeNotifier {
   double _cardBalance = 0;
   String _skinId = CardSkins.defaultId;
   LogoStyle _logoStyle = LogoStyle.boxed;
+  String _cardName = '';
+  CardKind _kind = CardKind.credit;
   int? _billDay;
   int? _remindDaysBefore;
 
@@ -39,6 +41,18 @@ class CardProvider extends ChangeNotifier {
   int get cardBG => _cardBG;
   String get skinId => _skinId;
   LogoStyle get logoStyle => _logoStyle;
+  String get cardName => _cardName;
+  CardKind get kind => _kind;
+
+  void setCardName(String v) {
+    _cardName = v;
+    notifyListeners();
+  }
+
+  void setKind(CardKind k) {
+    _kind = k;
+    notifyListeners();
+  }
   int? get billDay => _billDay;
   int? get remindDaysBefore => _remindDaysBefore;
   int get fillGeneration => _fillGeneration;
@@ -119,6 +133,8 @@ class CardProvider extends ChangeNotifier {
     _cardBG = 0;
     _skinId = CardSkins.defaultId;
     _logoStyle = LogoStyle.boxed;
+    _cardName = '';
+    _kind = CardKind.credit;
     _billDay = null;
     _remindDaysBefore = null;
 

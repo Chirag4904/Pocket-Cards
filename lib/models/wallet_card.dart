@@ -15,6 +15,18 @@ enum LogoStyle {
       LogoStyle.values.firstWhere((s) => s.name == v, orElse: () => LogoStyle.boxed);
 }
 
+/// Credit or debit — lets two cards from the same bank tell themselves apart.
+enum CardKind {
+  credit('Credit'),
+  debit('Debit');
+
+  const CardKind(this.label);
+  final String label;
+
+  static CardKind parse(String? v) =>
+      CardKind.values.firstWhere((k) => k.name == v, orElse: () => CardKind.credit);
+}
+
 /// A saved card. Persisted as a flat `Map<String, String>` so it stays
 /// compatible with cards written by earlier versions of the app.
 class WalletCard {
@@ -31,6 +43,8 @@ class WalletCard {
     this.logoStyle = LogoStyle.boxed,
     this.billDay,
     this.remindDaysBefore,
+    this.name = '',
+    this.kind = CardKind.credit,
   });
 
   final String id;
@@ -43,6 +57,24 @@ class WalletCard {
   final double limit;
   final bool pinned;
   final LogoStyle logoStyle;
+
+  /// The card's product name, e.g. "Regalia Gold" or "Travel One". Optional.
+  final String name;
+  final CardKind kind;
+
+  /// "HDFC Bank · Regalia Gold", or just the bank when there is no name.
+  String get title {
+    final b = bank.isEmpty ? 'Card' : bank;
+    return name.isEmpty ? b : '$b · $name';
+  }
+
+  /// "Regalia Gold · Credit ••4821" — a short line that tells same-bank
+  /// cards apart.
+  String get subtitle => [
+        if (name.isNotEmpty) name,
+        kind.label,
+        if (last4.isNotEmpty) '•• $last4',
+      ].join(' · ');
 
   /// Day of the month the bill (statement) is generated, 1–31. Optional.
   final int? billDay;
@@ -81,7 +113,14 @@ class WalletCard {
     return CardNetwork.unknown;
   }
 
-  WalletCard copyWith({String? skinId, bool? pinned, LogoStyle? logoStyle}) => WalletCard(
+  WalletCard copyWith({
+    String? skinId,
+    bool? pinned,
+    LogoStyle? logoStyle,
+    String? name,
+    CardKind? kind,
+  }) =>
+      WalletCard(
         id: id,
         number: number,
         holder: holder,
@@ -94,6 +133,8 @@ class WalletCard {
         logoStyle: logoStyle ?? this.logoStyle,
         billDay: billDay,
         remindDaysBefore: remindDaysBefore,
+        name: name ?? this.name,
+        kind: kind ?? this.kind,
       );
 
   /// Sets or clears the bill date and reminder (pass `null` to clear).
@@ -110,6 +151,8 @@ class WalletCard {
         logoStyle: logoStyle,
         billDay: billDay,
         remindDaysBefore: billDay == null ? null : remindDaysBefore,
+        name: name,
+        kind: kind,
       );
 
   factory WalletCard.fromMap(Map<String, String> m, {required String fallbackId}) {
@@ -126,6 +169,8 @@ class WalletCard {
       logoStyle: LogoStyle.parse(m['logo_style']),
       billDay: _day(m['bill_day']),
       remindDaysBefore: _day(m['bill_day']) == null ? null : _remind(m['remind_before']),
+      name: m['card_name'] ?? '',
+      kind: CardKind.parse(m['card_kind']),
     );
   }
 
@@ -152,6 +197,8 @@ class WalletCard {
         'card_balance': limit.toString(),
         'pinned': pinned.toString(),
         'logo_style': logoStyle.name,
+        if (name.isNotEmpty) 'card_name': name,
+        'card_kind': kind.name,
         if (billDay != null) 'bill_day': billDay.toString(),
         if (billDay != null && remindDaysBefore != null)
           'remind_before': remindDaysBefore.toString(),

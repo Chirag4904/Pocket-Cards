@@ -25,7 +25,7 @@ Future<void> showShareCardSheet(BuildContext context, WalletCard card) {
 
 /// Plain-text version of a card, for "Copy details".
 String cardDetailsText(WalletCard card) => [
-      if (card.bank.isNotEmpty) card.bank,
+      if (card.bank.isNotEmpty || card.name.isNotEmpty) '${card.title} (${card.kind.label})',
       'Name: ${card.holder}',
       'Card number: ${card.formattedNumber}',
       'Expiry: ${card.expiry}',

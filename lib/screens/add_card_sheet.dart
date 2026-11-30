@@ -8,6 +8,7 @@ import '../services/app_services.dart';
 import '../services/card_scanner.dart';
 import '../theme/app_theme.dart';
 import '../theme/card_skins.dart';
+import '../utils/card_variants.dart';
 import '../utils/formatters.dart';
 import '../widgets/bill_reminder_picker.dart';
 import '../widgets/skin_picker.dart';
@@ -36,6 +37,7 @@ class _AddCardSheet extends StatefulWidget {
 class _AddCardSheetState extends State<_AddCardSheet> {
   final _formKey = GlobalKey<FormState>();
   final _cvvFocus = FocusNode();
+  final _nameCtrl = TextEditingController();
   bool _saving = false;
   bool _canScan = false;
   String? _scanNote;
@@ -76,6 +78,7 @@ class _AddCardSheetState extends State<_AddCardSheet> {
   @override
   void dispose() {
     _cvvFocus.dispose();
+    _nameCtrl.dispose();
     super.dispose();
   }
 
@@ -119,6 +122,8 @@ class _AddCardSheetState extends State<_AddCardSheet> {
           logoStyle: form.logoStyle,
           billDay: form.billDay,
           remindDaysBefore: form.remindDaysBefore,
+          name: form.cardName,
+          kind: form.kind,
         );
     Haptics.flip();
     if (mounted) Navigator.pop(context);
@@ -166,6 +171,8 @@ class _AddCardSheetState extends State<_AddCardSheet> {
                 bankName: form.selectedBank,
                 logoAsset: wallet.logoAssetFor(form.selectedBank),
                 logoStyle: form.logoStyle,
+                cardName: form.cardName.trim(),
+                kind: form.kind,
               ),
             ),
             const SizedBox(height: 24),
@@ -222,6 +229,29 @@ class _AddCardSheetState extends State<_AddCardSheet> {
                             LogoStylePicker(selected: form.logoStyle, onChanged: form.setLogoStyle),
                           ]),
                         ),
+                ),
+                const SizedBox(height: 14),
+                CardKindPicker(selected: form.kind, onChanged: form.setKind),
+                const SizedBox(height: 14),
+                TextFormField(
+                  controller: _nameCtrl,
+                  style: fieldText,
+                  textCapitalization: TextCapitalization.words,
+                  maxLength: 28,
+                  decoration: _decoration('Card name (optional)', Icons.style_outlined,
+                          hint: 'e.g. Regalia Gold, Travel One')
+                      .copyWith(counterText: ''),
+                  onChanged: form.setCardName,
+                ),
+                _VariantChips(
+                  options: cardVariantsFor(wallet.bankCodes[form.selectedBank]),
+                  selected: form.cardName.trim(),
+                  onPick: (v) {
+                    Haptics.tap();
+                    final next = form.cardName.trim() == v ? '' : v;
+                    _nameCtrl.text = next;
+                    form.setCardName(next);
+                  },
                 ),
                 const SizedBox(height: 14),
                 TextFormField(
@@ -335,6 +365,59 @@ class _AddCardSheetState extends State<_AddCardSheet> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Quick picks for the card name, from the selected bank's popular cards.
+class _VariantChips extends StatelessWidget {
+  const _VariantChips({required this.options, required this.selected, required this.onPick});
+  final List<String> options;
+  final String selected;
+  final ValueChanged<String> onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedSize(
+      duration: AppMotion.medium,
+      curve: AppMotion.emphasized,
+      alignment: Alignment.topLeft,
+      child: options.isEmpty
+          ? const SizedBox(width: double.infinity)
+          : Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: SizedBox(
+                height: 34,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: options.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 8),
+                  itemBuilder: (context, i) {
+                    final v = options[i];
+                    final on = v == selected;
+                    return Pressable(
+                      onTap: () => onPick(v),
+                      child: AnimatedContainer(
+                        duration: AppMotion.fast,
+                        padding: const EdgeInsets.symmetric(horizontal: 13),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: on ? AppColors.lime : AppColors.surfaceHigh,
+                          borderRadius: BorderRadius.circular(17),
+                          border: Border.all(color: on ? AppColors.lime : AppColors.stroke),
+                        ),
+                        child: Text(v,
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w500,
+                              color: on ? AppColors.ink : AppColors.textSecondary,
+                            )),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ),
     );
   }
 }

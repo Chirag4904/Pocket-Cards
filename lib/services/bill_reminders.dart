@@ -131,7 +131,7 @@ class BillReminders {
   );
 
   static String title(WalletCard card) {
-    final name = card.bank.isEmpty ? 'Card' : card.bank;
+    final name = card.title.replaceAll(' · ', ' ');
     final d = card.remindDaysBefore ?? 0;
     return d == 0 ? '$name bill date is today' : '$name bill in $d days';
   }

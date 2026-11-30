@@ -587,9 +587,13 @@ class _StackedCardState extends State<_StackedCard> {
 class _StripClipper extends CustomClipper<Rect> {
   const _StripClipper();
 
+  // The bottom goes a little past the strip: the next card's top corners are
+  // rounded, and cutting exactly at its top edge left square notches of
+  // background showing in those corners. The extra is the corner radius
+  // (22 at the 340 design width) plus a margin; the rest is covered anyway.
   @override
-  Rect getClip(Size size) =>
-      Rect.fromLTRB(-40, -40, size.width + 40, size.height);
+  Rect getClip(Size size) => Rect.fromLTRB(
+      -48, -48, size.width + 48, size.height + 30 * size.width / 340);
 
   @override
   bool shouldReclip(covariant CustomClipper<Rect> oldClipper) => false;

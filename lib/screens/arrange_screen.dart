@@ -120,7 +120,7 @@ class ArrangeScreen extends StatelessWidget {
                           const SizedBox(width: 14),
                           Expanded(
                             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                              Text(card.bank.isEmpty ? 'Card' : card.bank,
+                              Text(card.title,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
@@ -128,7 +128,7 @@ class ArrangeScreen extends StatelessWidget {
                                       fontSize: 15,
                                       fontWeight: FontWeight.w500)),
                               const SizedBox(height: 3),
-                              Text(card.limit > 0 ? '•• ${card.last4}  ·  ${formatInr(card.limit)}' : '•• ${card.last4}',
+                              Text(card.limit > 0 ? '${card.kind.label} · •• ${card.last4}  ·  ${formatInr(card.limit)}' : '${card.kind.label} · •• ${card.last4}',
                                   style: const TextStyle(
                                       color: AppColors.textSecondary,
                                       fontSize: 13,

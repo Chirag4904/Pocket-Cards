@@ -79,6 +79,8 @@ class WalletProvider extends ChangeNotifier {
     LogoStyle logoStyle = LogoStyle.boxed,
     int? billDay,
     int? remindDaysBefore,
+    String name = '',
+    CardKind kind = CardKind.credit,
   }) async {
     final card = WalletCard(
       id: _newId(_cards.length),
@@ -92,6 +94,8 @@ class WalletProvider extends ChangeNotifier {
       logoStyle: logoStyle,
       billDay: billDay,
       remindDaysBefore: billDay == null ? null : remindDaysBefore,
+      name: name.trim(),
+      kind: kind,
     );
     _cards.add(card);
     _sortPinned();
@@ -181,6 +185,15 @@ class WalletProvider extends ChangeNotifier {
     final i = _cards.indexWhere((c) => c.id == id);
     if (i < 0) return;
     _cards[i] = _cards[i].copyWith(logoStyle: style);
+    notifyListeners();
+    await _persist();
+  }
+
+  /// Renames a card (product name) and/or changes credit/debit.
+  Future<void> updateIdentity(String id, {required String name, required CardKind kind}) async {
+    final i = _cards.indexWhere((c) => c.id == id);
+    if (i < 0) return;
+    _cards[i] = _cards[i].copyWith(name: name.trim(), kind: kind);
     notifyListeners();
     await _persist();
   }

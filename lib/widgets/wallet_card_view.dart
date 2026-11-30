@@ -21,6 +21,8 @@ class CardFaceData {
     this.bankName = '',
     this.pinned = false,
     this.logoStyle = LogoStyle.boxed,
+    this.cardName = '',
+    this.kind = CardKind.credit,
   });
 
   factory CardFaceData.fromCard(WalletCard card, {String? logoAsset}) =>
@@ -34,6 +36,8 @@ class CardFaceData {
         bankName: card.bank,
         pinned: card.pinned,
         logoStyle: card.logoStyle,
+        cardName: card.name,
+        kind: card.kind,
       );
 
   final CardSkin skin;
@@ -45,6 +49,10 @@ class CardFaceData {
   final String bankName;
   final bool pinned;
   final LogoStyle logoStyle;
+
+  /// Product name ("Regalia Gold"), shown beside the bank mark.
+  final String cardName;
+  final CardKind kind;
 
   String get last4 =>
       digits.length >= 4 ? digits.substring(digits.length - 4) : digits;
@@ -95,9 +103,12 @@ class WalletCardFace extends StatelessWidget {
             boxShadow: shadow && lite
                 ? [
                     BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.5),
-                      blurRadius: 14 * s,
-                      offset: Offset(0, -3 * s),
+                      // Wide, faint and shrunk a little: a tight dark shadow
+                      // paints a hard band over the card stacked above.
+                      color: Colors.black.withValues(alpha: 0.30),
+                      blurRadius: 26 * s,
+                      spreadRadius: -4 * s,
+                      offset: Offset(0, -4 * s),
                     ),
                   ]
                 : shadow
@@ -242,8 +253,23 @@ class _Front extends StatelessWidget {
       padding: EdgeInsets.fromLTRB(20 * s, 18 * s, 20 * s, 18 * s),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          _BankMark(data: data, s: s),
-          const Spacer(),
+          Expanded(
+            child: Row(children: [
+              Flexible(child: _BankMark(data: data, s: s)),
+              if (data.cardName.isNotEmpty) ...[
+                SizedBox(width: 9 * s),
+                Flexible(
+                  child: Text(data.cardName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: _cardText(s, 13, weight: FontWeight.w600, spacing: 0.2)),
+                ),
+              ],
+            ]),
+          ),
+          SizedBox(width: 8 * s),
+          _KindTag(kind: data.kind, s: s),
+          SizedBox(width: 8 * s),
           if (data.pinned) ...[
             Icon(Icons.push_pin_rounded, size: 13 * s, color: Colors.white70),
             SizedBox(width: 6 * s),
@@ -410,6 +436,28 @@ class _Field extends StatelessWidget {
   }
 }
 
+/// Small "CREDIT" / "DEBIT" tag, like the one printed on real cards.
+class _KindTag extends StatelessWidget {
+  const _KindTag({required this.kind, required this.s});
+  final CardKind kind;
+  final double s;
+
+  @override
+  Widget build(BuildContext context) {
+    final debit = kind == CardKind.debit;
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 6 * s, vertical: 2.5 * s),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: debit ? 0.22 : 0.0),
+        borderRadius: BorderRadius.circular(6 * s),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.5), width: 0.8 * s),
+      ),
+      child: Text(kind.label.toUpperCase(),
+          style: _cardText(s, 8.5, weight: FontWeight.w700, spacing: 1.2, alpha: 0.95)),
+    );
+  }
+}
+
 class _BankMark extends StatelessWidget {
   const _BankMark({required this.data, required this.s});
   final CardFaceData data;
@@ -435,6 +483,8 @@ class _BankMark extends StatelessWidget {
     }
     return Text(
       data.bankName.isEmpty ? 'POCKET' : data.bankName,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
       style: _cardText(s, 14, weight: FontWeight.w700, spacing: 0.4),
     );
   }
@@ -778,21 +828,26 @@ Widget cardFlightShuttle(
   BuildContext toContext,
 ) {
   final hero = (direction == HeroFlightDirection.push ? toContext : fromContext).widget as Hero;
-  return AnimatedBuilder(
-    animation: animation,
-    child: hero.child,
-    builder: (context, child) {
-      final t = Curves.easeInOut.transform(animation.value);
-      final arc = math.sin(t * math.pi); // 0 → 1 → 0
-      return Transform(
-        alignment: Alignment.center,
-        transform: Matrix4.identity()
-          ..setEntry(3, 2, 0.0011)
-          ..scale(1 + arc * 0.06)
-          ..rotateX(arc * 0.32)
-          ..rotateZ(arc * -0.025),
-        child: child,
-      );
-    },
+  // The flight lives in the root overlay, which has no Material/DefaultTextStyle
+  // ancestor, so text would render with Flutter's yellow double underline.
+  return Material(
+    type: MaterialType.transparency,
+    child: AnimatedBuilder(
+      animation: animation,
+      child: hero.child,
+      builder: (context, child) {
+        final t = Curves.easeInOut.transform(animation.value);
+        final arc = math.sin(t * math.pi); // 0 → 1 → 0
+        return Transform(
+          alignment: Alignment.center,
+          transform: Matrix4.identity()
+            ..setEntry(3, 2, 0.0011)
+            ..scale(1 + arc * 0.06)
+            ..rotateX(arc * 0.32)
+            ..rotateZ(arc * -0.025),
+          child: child,
+        );
+      },
+    ),
   );
 }

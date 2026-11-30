@@ -239,3 +239,60 @@ class LogoStylePicker extends StatelessWidget {
     );
   }
 }
+
+/// Credit / Debit segmented switch, styled like [LogoStylePicker].
+class CardKindPicker extends StatelessWidget {
+  const CardKindPicker({super.key, required this.selected, required this.onChanged});
+
+  final CardKind selected;
+  final ValueChanged<CardKind> onChanged;
+
+  static const _icons = {
+    CardKind.credit: Icons.credit_card_rounded,
+    CardKind.debit: Icons.account_balance_wallet_outlined,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 48,
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceHigh,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.stroke),
+      ),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        for (final kind in CardKind.values)
+          Expanded(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () {
+                if (kind == selected) return;
+                Haptics.tap();
+                onChanged(kind);
+              },
+              child: AnimatedContainer(
+                duration: AppMotion.fast,
+                decoration: BoxDecoration(
+                  color: kind == selected ? AppColors.textPrimary : Colors.transparent,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  Icon(_icons[kind], size: 16,
+                      color: kind == selected ? AppColors.ink : AppColors.textSecondary),
+                  const SizedBox(width: 6),
+                  Text(kind.label,
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w500,
+                        color: kind == selected ? AppColors.ink : AppColors.textSecondary,
+                      )),
+                ]),
+              ),
+            ),
+          ),
+      ]),
+    );
+  }
+}

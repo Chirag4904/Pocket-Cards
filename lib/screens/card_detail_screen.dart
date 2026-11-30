@@ -89,13 +89,17 @@ class _CardDetailScreenState extends State<CardDetailScreen> {
     final wallet = context.read<WalletProvider>();
     await showModalBottomSheet<void>(
       context: context,
-      builder: (context) => Padding(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
+      // Taller now that it holds the name and type too: let it grow, scroll
+      // when it doesn't fit, and lift above the keyboard.
+      isScrollControlled: true,
+      builder: (context) => SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(
+            20, 0, 20, 32 + MediaQuery.viewInsetsOf(context).bottom),
         child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Change the look', style: AppText.title),
+              const Text('Edit card', style: AppText.title),
               const SizedBox(height: 18),
               Consumer<WalletProvider>(
                 builder: (context, w, _) {
@@ -103,6 +107,48 @@ class _CardDetailScreenState extends State<CardDetailScreen> {
                   return Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        const SectionLabel('Card type'),
+                        CardKindPicker(
+                          selected: current.kind,
+                          onChanged: (k) => wallet.updateIdentity(card.id,
+                              name: current.name, kind: k),
+                        ),
+                        const SizedBox(height: 14),
+                        TextFormField(
+                          initialValue: current.name,
+                          maxLength: 28,
+                          textCapitalization: TextCapitalization.words,
+                          style: const TextStyle(
+                              color: AppColors.textPrimary, fontSize: 15.5),
+                          decoration: InputDecoration(
+                            labelText: 'Card name',
+                            hintText: 'e.g. Regalia Gold, Travel One',
+                            counterText: '',
+                            filled: true,
+                            fillColor: AppColors.surfaceHigh,
+                            labelStyle: const TextStyle(
+                                color: AppColors.textSecondary),
+                            hintStyle: const TextStyle(
+                                color: AppColors.textTertiary),
+                            floatingLabelStyle:
+                                const TextStyle(color: AppColors.lime),
+                            prefixIcon: const Icon(Icons.style_outlined,
+                                color: AppColors.textSecondary, size: 20),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(16),
+                              borderSide:
+                                  const BorderSide(color: AppColors.stroke),
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(16),
+                              borderSide: const BorderSide(
+                                  color: AppColors.lime, width: 1.5),
+                            ),
+                          ),
+                          onChanged: (v) => wallet.updateIdentity(card.id,
+                              name: v, kind: (w.byId(card.id) ?? card).kind),
+                        ),
+                        const SizedBox(height: 18),
                         const SectionLabel('Background'),
                         SkinPicker(
                           selected: current.skinId,
@@ -182,7 +228,9 @@ class _CardDetailScreenState extends State<CardDetailScreen> {
                                     style: AppText.button.copyWith(
                                         color: AppColors.textPrimary)),
                                 const SizedBox(height: 2),
-                                Text('•• ${card.last4}',
+                                Text(card.subtitle,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
                                     style: AppText.label
                                         .copyWith(letterSpacing: 1)),
                               ]),
@@ -310,7 +358,7 @@ class _CardDetailScreenState extends State<CardDetailScreen> {
                                 child: Pressable(
                                   onTap: () => _changeLook(card),
                                   child: _InfoTile(
-                                    label: 'Look',
+                                    label: 'Name & look',
                                     value: skin.label,
                                     trailing: Container(
                                       width: 34,
